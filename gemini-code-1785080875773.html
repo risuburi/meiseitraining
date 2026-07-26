@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BallerLog Pro - 64マス曼荼羅＆多機能グラフ対応版</title>
+    <style>
+        :root {
+            --primary: #FF6B00;
+            --dark: #1A1A1A;
+            --light: #F5F5F7;
+            --white: #FFFFFF;
+            --gray: #8E8E93;
+            --border: #D1D1D6;
+            --blue: #007AFF;
+            --green: #34C759;
+            --sub-bg: #FFEAD8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+        body { background-color: var(--light); color: var(--dark); padding-bottom: 85px; -webkit-tap-highlight-color: transparent; }
+        header { background: var(--dark); color: var(--white); padding: 12px; text-align: center; font-size: 18px; font-weight: bold; position: sticky; top: 0; z-index: 100; }
+        
+        .tab-content { display: none; padding: 12px; max-width: 700px; margin: 0 auto; }
+        .tab-content.active { display: block; }
+        
+        .card { background: var(--white); border-radius: 12px; padding: 15px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        h2 { font-size: 17px; margin-bottom: 10px; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+        label { font-size: 12px; font-weight: bold; color: var(--gray); margin-top: 10px; display: block; }
+        input, select, textarea { width: 100%; padding: 10px; margin-top: 4px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; background: var(--light); }
+        textarea { height: 80px; resize: none; }
+        
+        .btn { background: var(--primary); color: var(--white); border: none; padding: 12px; width: 100%; border-radius: 8px; font-size: 15px; font-weight: bold; margin-top: 15px; cursor: pointer; }
+        .btn:active { opacity: 0.8; transform: scale(0.98); }
+        .btn-blue { background: var(--blue); }
+        .btn-green { background: var(--green); }
+        .btn-sub { background: transparent; color: var(--gray); border: 1px solid var(--border); font-size: 12px; padding: 6px 10px; width: auto; margin-top: 5px; }
+
+        /* 81マス曼荼羅チャート */
+        .mandala-wrapper { width: 100%; overflow-x: auto; padding-bottom: 10px; -webkit-overflow-scrolling: touch; }
+        .mandala-81 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; min-width: 680px; background: var(--border); padding: 6px; border-radius: 10px; }
+        .mandala-block { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; background: var(--white); padding: 4px; border-radius: 6px; }
+        .mandala-block.center-block { background: #FFF4EC; border: 2px solid var(--primary); }
+        
+        .m-cell { background: var(--light); border-radius: 4px; height: 55px; display: flex; align-items: center; justify-content: center; padding: 2px; }
+        .m-cell textarea { width: 100%; height: 100%; border: none; background: transparent; font-size: 10px; text-align: center; padding: 2px; resize: none; font-weight: 500; line-height: 1.2; }
+        
+        .m-cell.main-goal { background: var(--primary); }
+        .m-cell.main-goal textarea { color: var(--white); font-weight: bold; font-size: 11px; }
+        .m-cell.sub-goal { background: var(--sub-bg); }
+        .m-cell.sub-goal textarea { color: var(--primary); font-weight: bold; font-size: 11px; }
+
+        /* グラフエリア */
+        .graph-container { width: 100%; height: 200px; position: relative; margin-top: 10px; background: var(--light); border-radius: 8px; padding: 10px; }
+        canvas { width: 100%; height: 100%; }
+
+        /* 下部ナビゲーション */
+        .nav-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--white); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 6px 0; z-index: 1000; }
+        .nav-item { text-align: center; font-size: 10px; color: var(--gray); cursor: pointer; flex: 1; }
+        .nav-item.active { color: var(--primary); font-weight: bold; }
+        .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+        
+        .log-item { border-left: 4px solid var(--primary); margin-bottom: 10px; }
+        .log-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; font-size: 11px; color: var(--gray); }
+        .log-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+        .log-text { font-size: 13px; white-space: pre-wrap; }
+        .media-preview img, .media-preview video { max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+
+<header>🏀 BallerLog Pro</header>
+
+<!-- 1. 反省・技術タブ -->
+<div id="tab-reflection" class="tab-content active">
+    <div class="card">
+        <h2>📝 練習・試合の反省</h2>
+        <div style="display:flex; gap:8px;">
+            <div style="flex:1;"><label>日付</label><input type="date" id="ref-date"></div>
+            <div style="flex:1;"><label>種類</label><select id="ref-type"><option>練習</option><option>試合</option><option>自主練</option></select></div>
+        </div>
+        <label>今日のテーマ・課題</label>
+        <input type="text" id="ref-title" placeholder="例：ディフェンスの姿勢、3Pシュート">
+        <label>気づき・反省点</label>
+        <textarea id="ref-memo" placeholder="・良かった点&#10;・上手くいかなかった点&#10;・明日の課題"></textarea>
+        <label>写真・動画（フォームや試合の様子）</label>
+        <input type="file" id="ref-media" accept="image/*,video/*">
+        <div class="media-preview" id="ref-preview"></div>
+        <button class="btn" onclick="saveReflection()">この反省を記録する</button>
+    </div>
+</div>
+
+<!-- 2. 体重・筋トレタブ -->
+<div id="tab-physical" class="tab-content">
+    <div class="card">
+        <h2>⚖️ 体重ログ</h2>
+        <div style="display:flex; gap:8px; align-items:center;">
+            <input type="date" id="w-date" style="flex:1;">
+            <input type="number" step="0.1" id="w-val" placeholder="体重(kg)" style="flex:1;">
+            <button class="btn btn-green" style="margin-top:4px; width:80px;" onclick="saveWeight()">記録</button>
+        </div>
+    </div>
+    <div class="card">
+        <h2>🏋️ 筋トレログ</h2>
+        <label>日付 / 種目</label>
+        <div style="display:flex; gap:8px;">
+            <input type="date" id="wo-date" style="flex:1;">
+            <select id="wo-menu" style="flex:1.5;">
+                <option>スクワット</option><option>ベンチプレス</option><option>デッドリフト</option><option>ハングクリーン</option><option>体幹・自重</option>
+            </select>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <input type="number" step="0.5" id="wo-weight" placeholder="重量(kg)" style="flex:1;">
+            <input type="text" id="wo-sets" placeholder="例: 10回×3セット" style="flex:1.5;">
+        </div>
+        <button class="btn" onclick="saveWorkout()">筋トレを記録する</button>
+    </div>
+</div>
+
+<!-- 3. 曼荼羅チャートタブ -->
+<div id="tab-mandala" class="tab-content">
+    <div class="card">
+        <h2>🎯 81マス 曼荼羅チャート</h2>
+        <p style="font-size:11px; color:var(--gray); margin-bottom:8px;">
+            ※左右スクロール可能。<br>
+            中央ブロックに【大目標】と【8つの要素】を書くと、周囲の枠の中心へ自動反映されます！
+        </p>
+        
+        <div class="mandala-wrapper">
+            <div class="mandala-81" id="mandala-container"></div>
+        </div>
+
+        <button class="btn btn-blue" onclick="saveMandala()">チャートを保存する</button>
+    </div>
+</div>
+
+<!-- 4. グラフ・分析タブ（ベンチプレス追加） -->
+<div id="tab-graph" class="tab-content">
+    <div class="card">
+        <h2>📈 体重の推移（直近10件）</h2>
+        <div class="graph-container"><canvas id="weightCanvas"></canvas></div>
+    </div>
+    <div class="card">
+        <h2>🏋️ ベンチプレスの推移（上半身）</h2>
+        <div class="graph-container"><canvas id="benchCanvas"></canvas></div>
+    </div>
+    <div class="card">
+        <h2>🦵 スクワットの推移（下半身）</h2>
+        <div class="graph-container"><canvas id="workoutCanvas"></canvas></div>
+    </div>
+</div>
+
+<!-- 5. 履歴・共有タブ -->
+<div id="tab-share" class="tab-content">
+    <div class="card">
+        <h2>🤝 チームメイトと共有・報告</h2>
+        <button class="btn btn-green" style="margin-top:0;" onclick="shareToLine()">💬 今日の反省をLINEで送る／コピー</button>
+        <hr style="margin: 15px 0; border:none; border-top:1px solid var(--border);">
+        <label>引き継ぎ・共有データコード</label>
+        <textarea id="share-code" style="height:60px; font-size:11px;" placeholder="ここにデータが表示されます"></textarea>
+        <div style="display:flex; gap:8px;">
+            <button class="btn btn-sub" onclick="exportData()">▲ データをコード化</button>
+            <button class="btn btn-sub" onclick="importData()">▼ コードを読み込む</button>
+        </div>
+    </div>
+    <div class="card" style="background:transparent; box-shadow:none; padding:0;">
+        <h2 style="margin-bottom:10px;">📋 過去の記録一覧</h2>
+        <div id="history-list"></div>
+    </div>
+</div>
+
+<!-- 下部ナビゲーション -->
+<div class="nav-bar">
+    <div class="nav-item active" onclick="switchTab('reflection', this)"><span class="nav-icon">📝</span>反省</div>
+    <div class="nav-item" onclick="switchTab('physical', this)"><span class="nav-icon">🏋️</span>体調/筋トレ</div>
+    <div class="nav-item" onclick="switchTab('mandala', this); loadMandala();"><span class="nav-icon">🎯</span>曼荼羅</div>
+    <div class="nav-item" onclick="switchTab('graph', this); drawGraphs();"><span class="nav-icon">📊</span>グラフ</div>
+    <div class="nav-item" onclick="switchTab('share', this); loadHistory();"><span class="nav-icon">🤝</span>共有/履歴</div>
+</div>
+
+<script>
+    document.querySelectorAll('input[type="date"]').forEach(input => input.value = new Date().toISOString().split('T')[0]);
+
+    function switchTab(tabId, el) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        document.getElementById('tab-' + tabId).classList.add('active');
+        el.classList.add('active');
+    }
+
+    // --- メディア処理 ---
+    let mediaData = null, mediaType = null;
+    document.getElementById('ref-media').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 3 * 1024 * 1024) return alert('⚠️ 3MB以下のファイルを選んでください。');
+        const reader = new FileReader();
+        reader.onload = e => {
+            mediaData = e.target.result; mediaType = file.type;
+            const preview = document.getElementById('ref-preview');
+            preview.innerHTML = file.type.startsWith('image/') ? `<img src="${mediaData}">` : `<video src="${mediaData}" controls></video>`;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // --- 保存処理 ---
+    function saveLog(category, data) {
+        let logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+        data.id = Date.now(); data.category = category;
+        logs.unshift(data);
+        try { localStorage.setItem('baller_logs', JSON.stringify(logs)); alert('✅ 記録しました！'); }
+        catch (e) { alert('⚠️ 容量オーバーです。メディアサイズを小さくしてください。'); }
+    }
+    function saveReflection() {
+        const title = document.getElementById('ref-title').value;
+        const memo = document.getElementById('ref-memo').value;
+        if (!title && !memo) return alert('入力してください');
+        saveLog('反省', { date: document.getElementById('ref-date').value, type: document.getElementById('ref-type').value, title: title||'無題', memo: memo, media: mediaData, mediaType: mediaType });
+        document.getElementById('ref-title').value = ''; document.getElementById('ref-memo').value = '';
+        document.getElementById('ref-preview').innerHTML = ''; mediaData = null;
+    }
+    function saveWeight() {
+        const val = document.getElementById('w-val').value;
+        if (!val) return alert('体重を入力してください');
+        saveLog('体重', { date: document.getElementById('w-date').value, weight: parseFloat(val) });
+        document.getElementById('w-val').value = '';
+    }
+    function saveWorkout() {
+        const sets = document.getElementById('wo-sets').value;
+        if (!sets) return alert('回数を入力してください');
+        saveLog('筋トレ', { date: document.getElementById('wo-date').value, menu: document.getElementById('wo-menu').value, weight: parseFloat(document.getElementById('wo-weight').value||0), sets: sets });
+        document.getElementById('wo-weight').value = ''; document.getElementById('wo-sets').value = '';
+    }
+
+    // --- 曼荼羅チャート ---
+    function buildMandalaGrid() {
+        const container = document.getElementById('mandala-container');
+        container.innerHTML = '';
+        for (let b = 0; b < 9; b++) {
+            const blockDiv = document.createElement('div');
+            blockDiv.className = `mandala-block ${b === 4 ? 'center-block' : ''}`;
+            for (let c = 0; c < 9; c++) {
+                const cellDiv = document.createElement('div');
+                let cellClass = 'm-cell';
+                let isMain = (b === 4 && c === 4);
+                let isSubInCenter = (b === 4 && c !== 4);
+                let isSubInOuter = (b !== 4 && c === 4);
+
+                if (isMain) cellClass += ' main-goal';
+                else if (isSubInCenter || isSubInOuter) cellClass += ' sub-goal';
+                cellDiv.className = cellClass;
+
+                let placeholder = '行動';
+                if (isMain) placeholder = '★大目標';
+                else if (isSubInCenter) placeholder = `要素${c < 4 ? c + 1 : c}`;
+                else if (isSubInOuter) placeholder = '（自動反映）';
+
+                cellDiv.innerHTML = `<textarea id="m_${b}_${c}" placeholder="${placeholder}" oninput="syncMandala(${b}, ${c})"></textarea>`;
+                blockDiv.appendChild(cellDiv);
+            }
+            container.appendChild(blockDiv);
+        }
+    }
+
+    function syncMandala(b, c) {
+        if (b === 4 && c !== 4) {
+            const targetInput = document.getElementById(`m_${c}_4`);
+            const sourceInput = document.getElementById(`m_4_${c}`);
+            if (targetInput && sourceInput) targetInput.value = sourceInput.value;
+        } else if (b !== 4 && c === 4) {
+            const targetInput = document.getElementById(`m_4_${b}`);
+            const sourceInput = document.getElementById(`m_${b}_4`);
+            if (targetInput && sourceInput) targetInput.value = sourceInput.value;
+        }
+    }
+
+    function saveMandala() {
+        let data = {};
+        for (let b = 0; b < 9; b++) {
+            for (let c = 0; c < 9; c++) {
+                const val = document.getElementById(`m_${b}_${c}`).value;
+                if (val) data[`${b}_${c}`] = val;
+            }
+        }
+        localStorage.setItem('baller_mandala_81', JSON.stringify(data));
+        alert('🎯 81マス曼荼羅チャートを保存しました！');
+    }
+
+    function loadMandala() {
+        let data = JSON.parse(localStorage.getItem('baller_mandala_81') || '{}');
+        for (let b = 0; b < 9; b++) {
+            for (let c = 0; c < 9; c++) {
+                const el = document.getElementById(`m_${b}_${c}`);
+                if (el) el.value = data[`${b}_${c}`] || '';
+            }
+        }
+    }
+
+    // --- グラフ描画（体重・ベンチプレス・スクワット） ---
+    function drawGraphs() {
+        const logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+        
+        // 1. 体重グラフ (緑)
+        const wLogs = logs.filter(l => l.category === '体重').slice(0, 10).reverse();
+        drawLineGraph('weightCanvas', wLogs.map(l=>l.date.slice(5)), wLogs.map(l=>l.weight), '#34C759', 'kg');
+
+        // 2. ベンチプレスグラフ (青)
+        const bLogs = logs.filter(l => l.category === '筋トレ' && l.menu === 'ベンチプレス').slice(0, 10).reverse();
+        drawLineGraph('benchCanvas', bLogs.map(l=>l.date.slice(5)), bLogs.map(l=>l.weight), '#007AFF', 'kg');
+
+        // 3. スクワットグラフ (オレンジ)
+        const sLogs = logs.filter(l => l.category === '筋トレ' && l.menu === 'スクワット').slice(0, 10).reverse();
+        drawLineGraph('workoutCanvas', sLogs.map(l=>l.date.slice(5)), sLogs.map(l=>l.weight), '#FF6B00', 'kg');
+    }
+
+    function drawLineGraph(canvasId, labels, data, color, unit) {
+        const canvas = document.getElementById(canvasId);
+        const ctx = canvas.getContext('2d');
+        canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        if (data.length < 2) {
+            ctx.fillStyle = "#8E8E93"; ctx.font = "13px sans-serif";
+            ctx.fillText("データが2件以上になるとグラフが表示されます", 20, canvas.height/2);
+            return;
+        }
+        const min = Math.min(...data) * 0.95, max = Math.max(...data) * 1.05;
+        const stepX = (canvas.width - 40) / (data.length - 1);
+        
+        ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 3;
+        data.forEach((val, i) => {
+            const x = 25 + i * stepX;
+            const y = canvas.height - 25 - ((val - min) / (max - min) * (canvas.height - 50));
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            ctx.fillStyle = "#1A1A1A"; ctx.font = "bold 11px sans-serif";
+            ctx.fillText(val + unit, x - 12, y - 8);
+        });
+        ctx.stroke();
+    }
+
+    // --- 共有機能 ---
+    function shareToLine() {
+        const logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+        const today = new Date().toISOString().split('T')[0];
+        const todayLogs = logs.filter(l => l.date === today);
+        if(todayLogs.length === 0) return alert('今日の記録がありません！');
+        
+        let text = `🏀 【部活ノート報告】(${today})\n`;
+        todayLogs.forEach(l => {
+            if(l.category === '反省') text += `\n📝[${l.type}] ${l.title}\n${l.memo}\n`;
+            if(l.category === '体重') text += `\n⚖️ 体重: ${l.weight}kg\n`;
+            if(l.category === '筋トレ') text += `\n🏋️ [${l.menu}] ${l.weight}kg (${l.sets})\n`;
+        });
+
+        navigator.clipboard.writeText(text).then(() => {
+            alert('📋 今日の報告をコピーしました！LINEに貼り付けて共有できます。');
+        });
+    }
+
+    function exportData() {
+        const data = {
+            logs: JSON.parse(localStorage.getItem('baller_logs') || '[]'),
+            mandala: JSON.parse(localStorage.getItem('baller_mandala_81') || '{}')
+        };
+        document.getElementById('share-code').value = btoa(encodeURIComponent(JSON.stringify(data)));
+        alert('▲ 共有用コードを作成しました！');
+    }
+
+    function importData() {
+        const code = document.getElementById('share-code').value;
+        if (!code) return alert('コードを入力してください');
+        try {
+            const data = JSON.parse(decodeURIComponent(atob(code)));
+            if (confirm('データを読み込みますか？')) {
+                let logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+                localStorage.setItem('baller_logs', JSON.stringify(logs.concat(data.logs || [])));
+                if(data.mandala) localStorage.setItem('baller_mandala_81', JSON.stringify(data.mandala));
+                alert('▼ 読み込み完了しました！'); loadHistory();
+            }
+        } catch(e) { alert('⚠️ コードが正しくありません。'); }
+    }
+
+    function loadHistory() {
+        const logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+        const container = document.getElementById('history-list');
+        container.innerHTML = logs.length ? '' : '<p style="text-align:center; color:#888;">記録がありません。</p>';
+        logs.forEach(log => {
+            let badgeColor = log.category==='反省'?'#007AFF':log.category==='体重'?'#34C759':'#FF6B00';
+            let content = log.category==='反省' ? `<b>【${log.type}】${log.title}</b><br>${log.memo}` : log.category==='体重' ? `<b>${log.weight} kg</b>` : `<b>${log.menu} : ${log.weight}kg</b><br>${log.sets}`;
+            if(log.media) content += log.mediaType.startsWith('video/') ? `<div class="media-preview"><video src="${log.media}" controls></video></div>` : `<div class="media-preview"><img src="${log.media}"></div>`;
+            
+            container.innerHTML += `
+                <div class="card log-item" style="border-left-color:${badgeColor}">
+                    <div class="log-header"><span style="color:${badgeColor}; font-weight:bold;">[${log.category}]</span> <span>${log.date} <button class="btn-sub" style="color:red; border:none;" onclick="deleteLog(${log.id})">削除</button></span></div>
+                    <div class="log-text">${content}</div>
+                </div>`;
+        });
+    }
+
+    function deleteLog(id) {
+        if (!confirm('削除しますか？')) return;
+        let logs = JSON.parse(localStorage.getItem('baller_logs') || '[]');
+        localStorage.setItem('baller_logs', JSON.stringify(logs.filter(l => l.id !== id)));
+        loadHistory(); drawGraphs();
+    }
+
+    // 初期化
+    buildMandalaGrid();
+</script>
+</body>
+</html>
